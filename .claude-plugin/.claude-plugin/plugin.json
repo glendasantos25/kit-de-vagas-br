@@ -1,6 +1,6 @@
 {
   "name": "vagas",
-  "version": "0.4.1-br.1",
+  "version": "0.4.1-br.2",
   "description": "Kit de Vagas (adaptação BR: dados, BI, governança e negócios; júnior/pleno; só remoto). Acha vagas, avalia contra o perfil confirmado e monta o currículo sob medida. Nunca envia nada por você.",
   "author": {
     "name": "Felipe Ribeiro",
@@ -8,7 +8,12 @@
   },
   "homepage": "https://decision-brief.com",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "keywords": ["vagas", "carreira", "curriculo", "tecnologia"],
+  "keywords": [
+    "vagas",
+    "carreira",
+    "curriculo",
+    "tecnologia"
+  ],
   "network": {
     "hosts": [
       "boards-api.greenhouse.io",
