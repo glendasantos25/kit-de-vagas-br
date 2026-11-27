@@ -211,7 +211,7 @@
       "rotulo": "Dados, BI, governança e negócios orientados a dados",
       "titulosAlvo": [
         {
-          "re": "governanca de dados|data governance|qualidade de dados|qualidade da informacao|data quality|data steward|gestao de dados|data management|catalogo de dados|data catalog|master data|dados mestres|\\bmdm\\b|\\bdama\\b",
+          "re": "governanca de dados|data governance|qualidade de dados|qualidade da informacao|data quality|data steward|gestao de dados|data management|catalogo de dados|data catalog|master data|dados mestres|\\bmdm\\b|\\bdama\\b|seguranca de dados|data security|protecao de dados|privacidade de dados|data privacy",
           "pts": 50,
           "tema": "governanca e qualidade de dados"
         },
@@ -221,7 +221,7 @@
           "tema": "analise de dados"
         },
         {
-          "re": "\\bbi\\b|business intelligence|inteligencia de negocios|power ?bi|bi developer|bi analyst|visualizacao de dados|data viz",
+          "re": "\\bbi\\b|business intelligence|inteligencia de negocios?|power ?bi|bi developer|bi analyst|visualizacao de dados|data visuali[sz]ation|data viz",
           "pts": 50,
           "tema": "BI"
         },
@@ -268,7 +268,13 @@
         "revops",
         "analista de crm",
         "analytics engineer",
-        "engenheiro de dados"
+        "engenheiro de dados",
+        "analista power bi",
+        "visualização de dados",
+        "segurança de dados",
+        "data analyst",
+        "inteligência de negócios",
+        "inteligência de dados"
       ],
       "remotive": "data",
       "wwr": null
