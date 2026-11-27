@@ -86,7 +86,7 @@ Tudo fica numa pasta no seu computador: `~/kit-de-vagas` (perfil, vagas lidas, a
 
 ## Para onde o kit faz pedidos de rede
 
-Só para ler páginas públicas de vagas: `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co`, `api.ashbyhq.com`, `apply.workable.com`, `remotive.com`, `remoteok.com`, `weworkremotely.com` e `portal.gupy.io`. A lista também está declarada em `.claude-plugin/plugin.json`.
+Só para ler páginas públicas de vagas: `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co`, `api.ashbyhq.com`, `apply.workable.com`, `remotive.com`, `remoteok.com`, `weworkremotely.com`, `portal.gupy.io`, `api.inhire.app` e `apigw.solides.com.br`. A lista também está declarada em `.claude-plugin/plugin.json`.
 
 ## Sobre a Gupy
 

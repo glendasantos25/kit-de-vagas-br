@@ -5,7 +5,7 @@ import {
   salvarConfig, salvarJson, salvarVagas,
 } from "./casa.mjs";
 import { AREAS, RAIZ, criarPontuador } from "./pontuar.mjs";
-import { LEITORES, detectarAts, lerGupy, lerRemoteOk, lerRemotive, lerWeWorkRemotely, montarVaga, sondar } from "./fontes.mjs";
+import { LEITORES, buscarSolides, detectarAts, lerGupy, lerRemoteOk, lerRemotive, lerWeWorkRemotely, montarVaga, sondar } from "./fontes.mjs";
 import { emParalelo } from "./http.mjs";
 import { semAcento } from "./texto.mjs";
 
@@ -37,8 +37,10 @@ export async function coletar({ forcar = false } = {}) {
   const empresas = await listaDeEmpresas();
   const areas = config.areas.filter((a) => AREAS.areas[a]);
   const tarefas = [];
-  if (config.fontes.ats) {
-    for (const e of empresas) tarefas.push({ chave: `${e.ats}:${e.nome}`, rotulo: `${e.ats}/${e.nome}`, fonte: e.ats, ler: () => LEITORES[e.ats](e.slug, e.nome) });
+  // InHire e Solides tem chave propria (config-set inhire/solides); as demais seguem a chave "ats".
+  const fonteLigada = (ats) => (ats === "inhire" || ats === "solides" ? config.fontes[ats] !== false : config.fontes.ats);
+  {
+    for (const e of empresas.filter((x) => fonteLigada(x.ats))) tarefas.push({ chave: `${e.ats}:${e.nome}`, rotulo: `${e.ats}/${e.nome}`, fonte: e.ats, ler: () => LEITORES[e.ats](e.slug, e.nome) });
   }
   if (config.fontes.remotas) {
     for (const a of areas) {
@@ -51,6 +53,10 @@ export async function coletar({ forcar = false } = {}) {
   if (config.fontes.gupy) {
     const buscas = [...new Set(areas.flatMap((a) => AREAS.areas[a].gupy))];
     tarefas.push({ chave: "gupy:*", rotulo: "gupy", fonte: "gupy", ler: () => lerGupy(buscas) });
+  }
+  if (config.fontes.solides !== false) {
+    const buscas = [...new Set(areas.flatMap((a) => AREAS.areas[a].solides ?? AREAS.areas[a].gupy ?? []))];
+    if (buscas.length) tarefas.push({ chave: "solides:*", rotulo: "solides/busca", fonte: "solides", ler: () => buscarSolides(buscas, { soRemoto: config.modalidade === "remoto" }) });
   }
 
   const lidas = [];
@@ -253,7 +259,7 @@ export async function importarColada({ empresa, titulo, local, url, texto }) {
 export async function adicionarEmpresa(url) {
   const d = detectarAts(url);
   if (!d) {
-    return { ok: false, motivo: "Nao reconheci o sistema de vagas desse link. Servem links de Greenhouse, Lever, Ashby e Workable." };
+    return { ok: false, motivo: "Nao reconheci o sistema de vagas desse link. Servem links de Greenhouse, Lever, Ashby, Workable, InHire e Solides." };
   }
   const teste = await sondar(d.ats, d.slug);
   if (!teste.ok) return { ok: false, motivo: `Esse endereco nao respondeu (${teste.erro}).` };

@@ -1,5 +1,5 @@
 {
- "_leia": "Empresas com pagina publica de vagas (Greenhouse, Ashby, Lever, Workable). A pessoa pode acrescentar mais pelo menu.",
+ "_leia": "Empresas com pagina publica de vagas (Greenhouse, Ashby, Lever, Workable, InHire, Solides). A pessoa pode acrescentar mais pelo menu.",
  "empresas": [
   {
    "nome": "adyen",
@@ -485,6 +485,46 @@
    "nome": "zapier",
    "slug": "zapier",
    "ats": "ashby"
+  },
+  {
+   "nome": "Dock",
+   "slug": "dock",
+   "ats": "inhire"
+  },
+  {
+   "nome": "Olist",
+   "slug": "olist",
+   "ats": "inhire"
+  },
+  {
+   "nome": "Conta Azul",
+   "slug": "contaazul",
+   "ats": "inhire"
+  },
+  {
+   "nome": "Cora",
+   "slug": "cora",
+   "ats": "inhire"
+  },
+  {
+   "nome": "Cheil Brasil",
+   "slug": "cheilbrasil",
+   "ats": "solides"
+  },
+  {
+   "nome": "V4 Collie Associados",
+   "slug": "v4collieassociados",
+   "ats": "solides"
+  },
+  {
+   "nome": "Mellro",
+   "slug": "mellro",
+   "ats": "solides"
+  },
+  {
+   "nome": "Solides",
+   "slug": "solides",
+   "ats": "solides"
   }
  ]
 }

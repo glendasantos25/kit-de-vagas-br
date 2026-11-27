@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 // A pasta da pessoa e isolada por teste: nada toca o ~/kit-de-vagas real.
@@ -123,8 +123,8 @@ test("telas: boas-vindas pergunta do curriculo, depois menu; nada obriga a dar o
   const fresco = mkdtempSync(join(tmpdir(), "kit-vagas-estado-"));
   const r = spawnSync("node", ["--input-type=module", "-e", `
     process.env.KIT_VAGAS_HOME = ${JSON.stringify(fresco)};
-    const { estado } = await import(${JSON.stringify(join(RAIZ, "scripts/lib/telas.mjs"))});
-    const { carregarConfig, salvarConfig } = await import(${JSON.stringify(join(RAIZ, "scripts/lib/casa.mjs"))});
+    const { estado } = await import(${JSON.stringify(pathToFileURL(join(RAIZ, "scripts/lib/telas.mjs")).href)});
+    const { carregarConfig, salvarConfig } = await import(${JSON.stringify(pathToFileURL(join(RAIZ, "scripts/lib/casa.mjs")).href)});
     const passos = [];
     const e1 = await estado();
     passos.push(e1.tela, e1.opcoes.map((o) => o.procedimento));
@@ -187,8 +187,8 @@ test("comparar: recomendada primeiro, 'pular' por ultimo, e as velhas sao avisad
   const r = spawnSync("node", ["--input-type=module", "-e", `
     process.env.KIT_VAGAS_HOME = ${JSON.stringify(fresco)};
     process.env.KIT_VAGAS_NAO_ABRIR = "1";
-    const { salvarVagas, salvarConfig, carregarConfig } = await import(${JSON.stringify(join(RAIZ, "scripts/lib/casa.mjs"))});
-    const { telaComparar } = await import(${JSON.stringify(join(RAIZ, "scripts/lib/telas.mjs"))});
+    const { salvarVagas, salvarConfig, carregarConfig } = await import(${JSON.stringify(pathToFileURL(join(RAIZ, "scripts/lib/casa.mjs")).href)});
+    const { telaComparar } = await import(${JSON.stringify(pathToFileURL(join(RAIZ, "scripts/lib/telas.mjs")).href)});
     const velha = new Date(Date.now() - 70 * 86400000).toISOString().slice(0, 10);
     const nova = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
     const mk = (curto, empresa, score, rec, pub) => ({ id: curto, curto, empresa, titulo: "Dev " + empresa, local: "Brasil", score, faixa: "forte", ativa: true, status: "novo", url: "https://x.com/" + curto, flags: [], publicadoEm: pub, descricao: "", historico: [], avaliacao: { tem: ["Go"], falta: rec === "aplicar" ? [] : ["Kafka"], recomendacao: rec, motivo: "ok", em: "2026-11-26" } });
@@ -215,7 +215,7 @@ test("toda tela com opcoes tem ao menos 2 (a caixa de escolha exige)", async () 
   const fresco = mkdtempSync(join(tmpdir(), "kit-vagas-opc-"));
   const r = spawnSync("node", ["--input-type=module", "-e", `
     process.env.KIT_VAGAS_HOME = ${JSON.stringify(fresco)};
-    const { telaCandidaturas, telaSoOlhar } = await import(${JSON.stringify(join(RAIZ, "scripts/lib/telas.mjs"))});
+    const { telaCandidaturas, telaSoOlhar } = await import(${JSON.stringify(pathToFileURL(join(RAIZ, "scripts/lib/telas.mjs")).href)});
     console.log(JSON.stringify([(await telaCandidaturas()).opcoes.length, (await telaSoOlhar()).opcoes.length]));
   `], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
@@ -244,4 +244,164 @@ test("a skill e o plugin estao coerentes", () => {
   for (const m of skill.matchAll(/KIT ([a-z-]+)/g)) {
     assert.ok(kit.includes(`"${m[1]}"`) || kit.includes(`async ${m[1]}(`) || kit.includes(`${m[1]}() {`), `comando ausente no kit.mjs: ${m[1]}`);
   }
+});
+
+// ---------- InHire e Solides: exemplos salvos aqui mesmo, sem internet ----------
+// Troca o fetch global por um falso que responde pelo endereco (o mais longo que servir). Guarda os pedidos.
+function fetchFalso(rotas) {
+  const pedidos = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, opts = {}) => {
+    pedidos.push({ url: String(url), headers: opts.headers ?? {} });
+    const achou = Object.keys(rotas).filter((k) => String(url).startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    const r = achou && rotas[achou];
+    if (!r) return new Response(JSON.stringify({ message: "nao encontrado" }), { status: 404 });
+    if (r.status) return new Response("erro", { status: r.status });
+    return new Response(JSON.stringify(r), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  return { pedidos, restaurar: () => (globalThis.fetch = original) };
+}
+
+const INHIRE_LISTA = {
+  tenantName: "Acme",
+  jobsPage: [
+    { jobId: "aaa-1", displayName: "Analista de Dados Pleno", workplaceType: "Remote", location: "BR", status: "published" },
+    { jobId: "bbb-2", displayName: "Analista de BI", workplaceType: "Hybrid", location: "Barueri, SP, BR", status: "published" },
+    { jobId: "ccc-3", displayName: "Vaga fechada", workplaceType: "Remote", location: "BR", status: "closed" },
+  ],
+};
+const INHIRE_API = "https://api.inhire.app/job-posts/public/pages";
+
+test("InHire: le lista e detalhe, preenche remoto e a modalidade no local", async () => {
+  const { lerInhire } = await import("../scripts/lib/fontes.mjs");
+  const f = fetchFalso({
+    [INHIRE_API]: INHIRE_LISTA,
+    [`${INHIRE_API}/aaa-1`]: {
+      jobId: "aaa-1", displayName: "Analista de Dados Pleno", workplaceType: "Remote", location: "BR",
+      description: "<p>Trabalhar com <strong>SQL</strong> e Power BI.</p>", publishedAt: "2026-10-01T10:00:00.000Z", lastPublishedAt: "2026-11-20T10:00:00.000Z",
+    },
+    [`${INHIRE_API}/bbb-2`]: {
+      jobId: "bbb-2", displayName: "Analista de BI", workplaceType: "Hybrid", location: "Barueri, SP, BR",
+      description: "<p>Dashboards</p>", locationComplement: "duas vezes por semana", publishedAt: "2026-11-01T00:00:00Z",
+    },
+  });
+  try {
+    const vagas = await lerInhire("acme", "Acme");
+    assert.equal(vagas.length, 2, "vaga fechada nao entra");
+    const [a, b] = vagas;
+    assert.equal(a.fonte, "inhire");
+    assert.equal(a.empresa, "Acme");
+    assert.equal(a.titulo, "Analista de Dados Pleno");
+    assert.equal(a.remoto, true);
+    assert.equal(a.local, "Brasil, Remoto");
+    assert.equal(a.url, "https://acme.inhire.app/vagas/aaa-1");
+    assert.equal(a.publicadoEm, "2026-11-20");
+    assert.match(a.descricao, /SQL e Power BI/);
+    assert.ok(!a.descricao.includes("<"), "descricao sem HTML");
+    assert.equal(b.remoto, false);
+    assert.equal(b.local, "Barueri, SP, Brasil, Hibrido");
+    assert.match(b.descricao, /duas vezes por semana/);
+    assert.ok(f.pedidos.every((p) => p.headers["X-Tenant"] === "acme"), "toda chamada leva a empresa no X-Tenant");
+  } finally {
+    f.restaurar();
+  }
+});
+
+test("InHire: sem o detalhe a vaga ainda entra", async () => {
+  const { lerInhire } = await import("../scripts/lib/fontes.mjs");
+  const f = fetchFalso({ [INHIRE_API]: { jobsPage: [INHIRE_LISTA.jobsPage[0]] }, [`${INHIRE_API}/aaa-1`]: { status: 500 } });
+  try {
+    const [v] = await lerInhire("acme", "Acme");
+    assert.equal(v.titulo, "Analista de Dados Pleno");
+    assert.equal(v.remoto, true);
+    assert.equal(v.publicadoEm, null);
+  } finally {
+    f.restaurar();
+  }
+});
+
+const SOLIDES_VAGA = (o) => ({
+  id: 101, title: "Analista de BI Júnior", description: "<p>Power BI e SQL</p>", slug: "acme", companyName: "ACME LTDA",
+  jobType: "remoto", homeOffice: false, city: { name: "São Paulo" }, state: { code: "SP" }, createdAt: "2026-11-27",
+  isHiddenJob: false, isDisabled: false, occupationAreas: [{ name: "Tecnologia" }], ...o,
+});
+
+test("Solides: le as vagas da empresa, preenche remoto e a modalidade no local", async () => {
+  const { lerSolides } = await import("../scripts/lib/fontes.mjs");
+  const f = fetchFalso({
+    "https://apigw.solides.com.br/jobs/v3/vacancies": { totalPages: 1, currentPage: 1, count: 1, data: [SOLIDES_VAGA()] },
+    "https://apigw.solides.com.br/jobs/v3/companies/acme/vacancies": {
+      totalPages: 1, currentPage: 1, count: 3,
+      data: [SOLIDES_VAGA(), SOLIDES_VAGA({ id: 102, title: "Gerente de Dados", jobType: "presencial", city: null, state: null }), SOLIDES_VAGA({ id: 103, isHiddenJob: true }), SOLIDES_VAGA({ id: 104, slug: "desativado0100101" }), SOLIDES_VAGA({ id: 105, receivingResume: false })],
+    },
+  });
+  try {
+    const vagas = await lerSolides("acme", "Acme");
+    assert.equal(vagas.length, 2, "vaga escondida, desativada ou sem receber curriculo nao entra");
+    const [a, b] = vagas;
+    const { buscarSolides } = await import("../scripts/lib/fontes.mjs");
+    const [daBusca] = await buscarSolides(["bi"], { pausa: 0 });
+    assert.equal(daBusca.id, a.id, "a mesma vaga pela empresa e pela busca tem o mesmo id");
+    assert.equal(a.fonte, "solides");
+    assert.equal(a.empresa, "ACME LTDA", "nome vem da Solides, para a vaga ter o mesmo id na busca");
+    assert.equal(a.remoto, true);
+    assert.equal(a.local, "São Paulo, SP, Brasil, Remoto");
+    assert.equal(a.url, "https://acme.vagas.solides.com.br/vaga/101");
+    assert.equal(a.publicadoEm, "2026-11-27");
+    assert.equal(a.descricao, "Power BI e SQL");
+    assert.equal(b.remoto, false);
+    assert.equal(b.local, "Brasil, Presencial");
+    assert.match(f.pedidos[0].url, /take=25&page=1/);
+  } finally {
+    f.restaurar();
+  }
+});
+
+test("Solides: busca do portal junta termos, tira repetidas e pede so remotas", async () => {
+  const { buscarSolides } = await import("../scripts/lib/fontes.mjs");
+  const f = fetchFalso({
+    "https://apigw.solides.com.br/jobs/v3/vacancies": {
+      totalPages: 1, currentPage: 1, count: 2,
+      data: [SOLIDES_VAGA(), SOLIDES_VAGA({ id: 202, slug: "outra", companyName: "Outra SA", title: "Analista de Dados", jobType: "hibrido" })],
+    },
+  });
+  try {
+    const vagas = await buscarSolides(["analista de dados", "power bi"], { soRemoto: true, pausa: 0 });
+    assert.equal(vagas.length, 2, "a mesma vaga vinda de dois termos conta uma vez");
+    assert.equal(f.pedidos.length, 2, "uma pagina por termo quando so ha uma");
+    assert.ok(f.pedidos.every((p) => /jobsType=remoto/.test(p.url) && /take=25/.test(p.url)));
+    assert.match(f.pedidos[0].url, /title=analista\+de\+dados/);
+    const outra = vagas.find((v) => v.url === "https://outra.vagas.solides.com.br/vaga/202");
+    assert.equal(outra.empresa, "Outra SA");
+    assert.equal(outra.local, "São Paulo, SP, Brasil, Hibrido");
+    assert.equal(outra.remoto, false);
+    await buscarSolides(["bi"], { soRemoto: false, pausa: 0 });
+    assert.ok(!/jobsType/.test(f.pedidos.at(-1).url), "modalidade qualquer nao filtra");
+  } finally {
+    f.restaurar();
+  }
+});
+
+test("deteccao: links da InHire e da Solides", () => {
+  assert.deepEqual(detectarAts("https://dock.inhire.app/vagas"), { ats: "inhire", slug: "dock" });
+  assert.deepEqual(detectarAts("https://dock.inhire.app/vagas/027b5930-399a/analista-de-dados"), { ats: "inhire", slug: "dock" });
+  assert.deepEqual(detectarAts("https://cheilbrasil.vagas.solides.com.br/"), { ats: "solides", slug: "cheilbrasil" });
+  assert.deepEqual(detectarAts("https://cheilbrasil.vagas.solides.com.br/vaga/959000"), { ats: "solides", slug: "cheilbrasil" });
+  assert.equal(detectarAts("https://vagas.solides.com.br/vagas/todas"), null, "o portal geral nao e uma empresa");
+  assert.equal(detectarAts("https://api.inhire.app/job-posts/public/pages"), null);
+  assert.equal(detectarAts("https://www.inhire.com.br/"), null);
+});
+
+test("config: inhire e solides ligadas por padrao e com chave propria", () => {
+  const home = mkdtempSync(join(tmpdir(), "kit-cfg-"));
+  const kit = (...a) => JSON.parse(spawnSync("node", [join(RAIZ, "scripts/kit.mjs"), ...a], { encoding: "utf8", env: { ...process.env, KIT_VAGAS_HOME: home } }).stdout);
+  const padrao = kit("config");
+  assert.equal(padrao.fontes.inhire, true);
+  assert.equal(padrao.fontes.solides, true);
+  assert.equal(kit("config-set", "inhire", "nao").fontes.inhire, false);
+  assert.equal(kit("config-set", "solides", "nao").fontes.solides, false);
+  assert.equal(kit("config-set", "solides", "sim").fontes.solides, true);
+  const plugin = JSON.parse(readFileSync(join(RAIZ, ".claude-plugin/plugin.json"), "utf8"));
+  assert.ok(plugin.network.hosts.includes("api.inhire.app"));
+  assert.ok(plugin.network.hosts.includes("apigw.solides.com.br"));
 });

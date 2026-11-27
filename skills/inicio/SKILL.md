@@ -74,7 +74,7 @@ Depois rode `KIT tela-entendi` e siga o laço. Se a opção tinha `depois`, **n�
 
 **avaliar-colada**: peça o link ou o texto da vaga. Se for link, **primeiro** rode `KIT achar-vaga <link>`: se `achou`, siga **tela-vaga** com o `curto` (a vaga já foi lida pelo kit). Se não achou, tente ler a página com WebFetch; se não conseguir, peça o texto colado. Registre com `KIT importar-vaga <<'EOF'` e `{"empresa","titulo","local","url","texto"}`. Siga **tela-vaga** com o `curto` devolvido. Se a pessoa quiser acrescentar uma empresa à busca, rode `KIT empresa-add <link da página de vagas>`.
 
-**ver-perfil**: rode `KIT perfil-resumo`, mostre o resumo (contagens, áreas, níveis, modalidade, local, se a Gupy está ligada e se as fontes remotas internacionais estão ligadas) e pergunte: Ajustar o que procuro (**preferencias**), Ligar ou desligar a Gupy (`KIT config-set gupy sim` ou `nao`), Ligar ou desligar vagas remotas internacionais (`KIT config-set remotas sim` ou `nao`), Voltar ao menu.
+**ver-perfil**: rode `KIT perfil-resumo`, mostre o resumo (contagens, áreas, níveis, modalidade, local, se a Gupy, a InHire, a Sólides e as fontes remotas internacionais estão ligadas) e pergunte: Ajustar o que procuro (**preferencias**), Ligar ou desligar uma fonte, Voltar ao menu. Se escolher ligar ou desligar uma fonte, pergunte qual, com as opções: Gupy (`KIT config-set gupy sim` ou `nao`), InHire (`KIT config-set inhire sim` ou `nao`), Sólides (`KIT config-set solides sim` ou `nao`), Vagas remotas internacionais (`KIT config-set remotas sim` ou `nao`); grave o contrário do estado atual.
 
 **ver-candidaturas**: rode `KIT candidaturas`, mostre o `texto` e pergunte com as `opcoes`.
 

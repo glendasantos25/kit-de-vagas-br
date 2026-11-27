@@ -100,8 +100,12 @@ const COMANDOS = {
       c.palavrasChave = valor.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20);
     } else if (chave === "gupy") {
       c.fontes.gupy = sim(valor);
+    } else if (chave === "inhire") {
+      c.fontes.inhire = sim(valor);
+    } else if (chave === "solides") {
+      c.fontes.solides = sim(valor);
     } else {
-      throw new Error("Chaves validas: areas, nivel, modalidade, local, palavras, gupy, remotas, feedback.");
+      throw new Error("Chaves validas: areas, nivel, modalidade, local, palavras, gupy, inhire, solides, remotas, feedback.");
     }
     c.ultimaColeta = null;
     await salvarConfig(c);
@@ -115,7 +119,7 @@ const COMANDOS = {
   async "perfil-resumo"() {
     const p = await carregarPerfil();
     const c = await carregarConfig();
-    saida({ ...resumoPerfil(p), busca: { areas: c.areas, niveis: c.niveis, modalidade: c.modalidade, local: c.local, gupy: c.fontes.gupy, remotas: c.fontes.remotas, palavras: c.palavrasChave }, contato: p.contato, fatos: p.fatos.filter((f) => !f.rejeitado).map((f) => ({ id: f.id, tipo: f.tipo, empresa: f.empresa, texto: f.texto, confirmado: f.confirmado })) });
+    saida({ ...resumoPerfil(p), busca: { areas: c.areas, niveis: c.niveis, modalidade: c.modalidade, local: c.local, gupy: c.fontes.gupy, inhire: c.fontes.inhire, solides: c.fontes.solides, remotas: c.fontes.remotas, palavras: c.palavrasChave }, contato: p.contato, fatos: p.fatos.filter((f) => !f.rejeitado).map((f) => ({ id: f.id, tipo: f.tipo, empresa: f.empresa, texto: f.texto, confirmado: f.confirmado })) });
   },
   async "fato-propor"() {
     saida({ propostos: (await proporFatos(await lerJsonStdin())).map((f) => f.id) });

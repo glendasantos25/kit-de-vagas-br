@@ -35,7 +35,7 @@ export const CONFIG_PADRAO = {
   local: "brasil",
   modalidade: "remoto", // adaptacao BR: "remoto" descarta hibrida/presencial declarada; "qualquer" desliga o filtro
   palavrasChave: [],
-  fontes: { ats: true, remotas: false, gupy: true }, // adaptacao BR: feeds remotos globais desligados por padrao
+  fontes: { ats: true, remotas: false, gupy: true, inhire: true, solides: true }, // adaptacao BR: feeds remotos globais desligados por padrao; InHire e Solides ligadas
   ultimaColeta: null,
   feedback: { optin: null, id: null, perguntadas: {} },
   acompanhamento: { gupyPerfil: null, ultimaRevisao: null, contratada: false, parar: false },
