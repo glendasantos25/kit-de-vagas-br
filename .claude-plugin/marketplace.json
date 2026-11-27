@@ -1,0 +1,17 @@
+{
+  "name": "kit-de-vagas-br",
+  "owner": {
+    "name": "Felipe Ribeiro",
+    "url": "https://decision-brief.com"
+  },
+  "metadata": {
+    "description": "Kit de Vagas para Tecnologia, em português — adaptação pessoal para dados e negócios no Brasil."
+  },
+  "plugins": [
+    {
+      "name": "vagas",
+      "source": "./",
+      "description": "Acha vagas de tecnologia, avalia contra o seu perfil confirmado e monta o currículo sob medida. Nunca envia nada por você."
+    }
+  ]
+}
